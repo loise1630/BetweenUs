@@ -97,39 +97,3 @@ export async function disablePushNotifications(): Promise<void> {
   }
 }
 
-/** Keep one upcoming period and fertile-window reminder scheduled on this device. */
-export async function scheduleCycleReminders(nextPeriod: string | null, fertileStart: string | null, isPartnerView = false): Promise<void> {
-  const Notifications = await loadNotificationsModule();
-  if (!Notifications) return;
-  const permission = await Notifications.getPermissionsAsync();
-  if (permission.status !== 'granted') return;
-
-  const storage = await import('@react-native-async-storage/async-storage');
-  const key = '@betweenus_cycle_reminder_ids_v1';
-  if ((await storage.default.getItem('@betweenus_cycle_reminders_enabled_v1')) !== 'on') return;
-  const prior: string[] = JSON.parse((await storage.default.getItem(key)) || '[]');
-  for (const id of prior) await Notifications.cancelScheduledNotificationAsync(id).catch(() => undefined);
-
-  const scheduled: string[] = [];
-  if (Platform.OS === 'android') {
-    await Notifications.setNotificationChannelAsync('cycle-reminders', {
-      name: 'Cycle reminders',
-      importance: Notifications.AndroidImportance.DEFAULT,
-    });
-  }
-  const addReminder = async (date: string | null, daysBefore: number, title: string, body: string) => {
-    if (!date) return;
-    const triggerDate = new Date(`${date}T09:00:00`);
-    triggerDate.setDate(triggerDate.getDate() - daysBefore);
-    if (triggerDate.getTime() <= Date.now()) return;
-    const id = await Notifications.scheduleNotificationAsync({
-      content: { title, body, ...(Platform.OS === 'android' ? { channelId: 'cycle-reminders' } : {}) },
-      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: triggerDate },
-    });
-    scheduled.push(id);
-  };
-
-  await addReminder(nextPeriod, 2, 'Period reminder', isPartnerView ? 'Her period is expected in 2 days.' : 'Your period is expected in 2 days.');
-  await addReminder(fertileStart, 1, 'Ovulation window', isPartnerView ? 'Her ovulation window starts tomorrow.' : 'Your ovulation window starts tomorrow.');
-  await storage.default.setItem(key, JSON.stringify(scheduled));
-}

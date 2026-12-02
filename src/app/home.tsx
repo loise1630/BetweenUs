@@ -277,7 +277,7 @@ export default function HomeScreen() {
   // code reveal + eye / button micro-interactions
   const codeFade = useRef(new Animated.Value(1)).current;
   const eyePress = useRef(new Animated.Value(1)).current;
-  const backPress = useRef(new Animated.Value(1)).current;
+  const settingsPress = useRef(new Animated.Value(1)).current;
   const buttonPress = useRef(new Animated.Value(1)).current;
   const arrowNudge = useRef(new Animated.Value(0)).current;
 
@@ -356,18 +356,10 @@ export default function HomeScreen() {
     return () => loop.stop();
   }, [arrowNudge]);
 
-  const handleBack = () => {
-    if (router.canGoBack()) {
-      router.back();
-    } else {
-      router.replace('/');
-    }
-  };
-
   const handleContinue = async () => {
     if (!canContinue) return;
 
-    router.push({ pathname: '/period', params: { role: selectedRole } });
+    router.push('/dashboard');
   };
 
   const toggleHidden = () => {
@@ -448,13 +440,15 @@ export default function HomeScreen() {
         {/* Top Navigation */}
         <Animated.View style={[styles.navBar, fadeUp(entrance[0], 10)]}>
           <AnimatedPressable
-            onPress={handleBack}
-            onPressIn={() => springPress(backPress, 0.88)}
-            onPressOut={() => springPress(backPress, 1)}
-            style={[styles.backButton, { transform: [{ scale: backPress }] }]}
+            onPress={() => router.push('/settings')}
+            onPressIn={() => springPress(settingsPress, 0.88)}
+            onPressOut={() => springPress(settingsPress, 1)}
+            style={[styles.backButton, { transform: [{ scale: settingsPress }] }]}
+            accessibilityRole="button"
+            accessibilityLabel="Open settings"
             hitSlop={14}
           >
-            <Ionicons name="chevron-back" size={22} color="#18181B" />
+            <Ionicons name="settings-outline" size={21} color="#18181B" />
           </AnimatedPressable>
         </Animated.View>
 

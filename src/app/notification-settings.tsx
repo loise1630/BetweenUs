@@ -91,7 +91,7 @@ export default function NotificationSettingsScreen() {
           <View style={styles.card}>
             <SettingRow title="Show notification details" description="Use general alert text on your lock screen when off." value={preferences.preview_on_lock_screen} onChange={(value) => void setPreference('preview_on_lock_screen', value)} disabled={saving} />
           </View>
-          <Text style={styles.footnote}>{!getEasProjectId() ? 'Remote push is not configured: app.json needs expo.extra.eas.projectId. Android Expo Go supports local reminders but not remote push. Remote delivery also needs platform credentials and the Supabase push function and database webhook.' : 'Remote push also needs platform credentials and the Supabase push function and database webhook. Local period and supplement reminders are configured separately.'}</Text>
+          <Text style={styles.footnote}>{!getEasProjectId() ? 'Remote push is not configured: set EXPO_PUBLIC_EAS_PROJECT_ID in the build environment. Android Expo Go does not support remote push. Remote delivery also needs platform credentials and the Supabase push function and database webhook.' : 'Remote push also needs platform credentials and the Supabase push function and database webhook.'}</Text>
         </>}
       </ScrollView>
     </SafeAreaView>

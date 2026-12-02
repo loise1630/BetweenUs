@@ -50,9 +50,8 @@ export type RelationshipNotification = {
     | 'reply'
     | 'shared_checkin'
     | 'shared_want'
-    | 'shared_cycle'
-    | 'shared_symptom'
-    | 'shared_entry';
+    | 'shared_entry'
+    | 'shared_place';
   source_id: string;
   created_at: string;
   read_at: string | null;

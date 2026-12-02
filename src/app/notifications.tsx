@@ -94,10 +94,10 @@ export default function NotificationsScreen() {
         ? '/check-in'
         : item.kind === 'shared_want'
           ? '/want'
+          : item.kind === 'shared_place'
+            ? '/our-places'
           : item.kind === 'shared_entry'
             ? '/between-us'
-          : item.kind === 'shared_cycle' || item.kind === 'shared_symptom'
-            ? '/period'
             : '/messages';
       router.push(route as any);
     } catch (reason: any) {
@@ -113,8 +113,8 @@ export default function NotificationsScreen() {
     { id: 'wants', title: 'Wants', icon: 'star' as const, kinds: ['shared_want'] },
     { id: 'messages', title: 'Messages', icon: 'message-circle' as const, kinds: ['message', 'reply'] },
     { id: 'checkins', title: 'Check-ins', icon: 'heart' as const, kinds: ['shared_checkin'] },
-    { id: 'cycle', title: 'Period & Symptoms', icon: 'calendar' as const, kinds: ['shared_cycle', 'shared_symptom'] },
     { id: 'between-us', title: 'Between Us', icon: 'users' as const, kinds: ['shared_entry'] },
+    { id: 'places', title: 'Our Places', icon: 'map' as const, kinds: ['shared_place'] },
   ].map((category) => ({
     ...category,
     items: items.filter((item) => category.kinds.includes(item.kind)),
@@ -257,7 +257,7 @@ function NotificationRow({
       >
         <View style={styles.icon}>
           <Feather
-            name={item.kind === 'shared_checkin' ? 'heart' : item.kind === 'shared_want' ? 'star' : item.kind === 'shared_entry' ? 'users' : item.kind === 'shared_cycle' || item.kind === 'shared_symptom' ? 'calendar' : 'message-circle'}
+            name={item.kind === 'shared_checkin' ? 'heart' : item.kind === 'shared_want' ? 'star' : item.kind === 'shared_entry' ? 'users' : 'message-circle'}
             size={18}
             color={COLORS.pink}
           />
@@ -270,26 +270,18 @@ function NotificationRow({
                 ? 'Shared check-in'
                 : item.kind === 'shared_want'
                   ? 'New want'
-                  : item.kind === 'shared_cycle'
-                    ? 'Period update'
-                    : item.kind === 'shared_symptom'
-                      ? 'Symptom update'
-                      : item.kind === 'shared_entry'
-                        ? 'Between Us update'
-                      : 'New message'}
+                  : item.kind === 'shared_entry'
+                    ? 'Between Us update'
+                    : 'New message'}
           </Text>
           <Text style={styles.rowDescription}>
             {item.kind === 'shared_checkin'
               ? 'Your partner shared a check-in.'
               : item.kind === 'shared_want'
                 ? 'Your partner added a want.'
-                : item.kind === 'shared_cycle'
-                  ? 'Your partner updated period dates.'
-                  : item.kind === 'shared_symptom'
-                    ? 'Your partner logged a symptom.'
-                    : item.kind === 'shared_entry'
-                      ? 'Your partner added something to a shared space.'
-                    : 'Open your conversation with your partner.'}
+                : item.kind === 'shared_entry'
+                  ? 'Your partner added something to a shared space.'
+                  : 'Open your conversation with your partner.'}
           </Text>
           <Text style={styles.date}>{relativeDate(item.created_at)}</Text>
         </View>

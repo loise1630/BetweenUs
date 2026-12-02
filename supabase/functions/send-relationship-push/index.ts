@@ -88,13 +88,11 @@ Deno.serve(async (request) => {
         ? 'Your partner shared a check-in.'
         : notification.kind === 'shared_want'
           ? 'Your partner added a want.'
-            : notification.kind === 'shared_cycle'
-              ? 'Your partner updated period dates.'
-              : notification.kind === 'shared_symptom'
-                ? 'Your partner logged a symptom.'
-                : notification.kind === 'shared_entry'
-                  ? 'Your partner added something to Between Us.'
-                  : 'You have a new message.'
+            : notification.kind === 'shared_entry'
+              ? 'Your partner added something to Between Us.'
+              : notification.kind === 'shared_place'
+                ? 'Your partner saved a place for you two.'
+              : 'You have a new message.'
     : 'You have a new update.';
 
   const route = notification.kind === 'shared_checkin'
@@ -103,9 +101,9 @@ Deno.serve(async (request) => {
       ? '/want'
       : notification.kind === 'shared_entry'
         ? '/between-us'
-        : notification.kind === 'shared_cycle' || notification.kind === 'shared_symptom'
-          ? '/period'
-          : '/messages';
+      : notification.kind === 'shared_place'
+        ? '/our-places'
+        : '/messages';
 
   let sent = 0;
   let skipped = 0;

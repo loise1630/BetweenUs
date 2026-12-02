@@ -29,16 +29,12 @@ import {
   Heading,
   PrimaryButton,
   Screen,
-  Segmented,
 } from '../lib/ui';
-
-type Role = 'girlfriend' | 'boyfriend';
 
 export default function JoinScreen() {
   const navigation = useNavigation();
 
   const [name, setName] = useState('');
-  const [role, setRole] = useState<Role | null>(null);
   const [code, setCode] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -49,12 +45,11 @@ export default function JoinScreen() {
 
   const canConnect =
     name.trim().length > 0 &&
-    role !== null &&
     cleanCode.length === 6 &&
     !loading;
 
   async function handleConnect() {
-    if (!canConnect || !role) return;
+    if (!canConnect) return;
 
     try {
       setLoading(true);
@@ -64,7 +59,6 @@ export default function JoinScreen() {
       const { data, error } = await supabase.rpc('redeem_pairing_code', {
         p_code: cleanCode,
         p_name: name.trim(),
-        p_role: role,
       });
 
       if (error) throw error;
@@ -129,7 +123,7 @@ export default function JoinScreen() {
             <Heading
               eyebrow="Join your partner"
               title="Enter their pairing code."
-              subtitle="Add your name and role, then enter the six-character code they shared."
+              subtitle="Add your name and the six-character code they shared. Your role will be assigned automatically."
             />
 
             <Card style={styles.card}>
@@ -141,18 +135,6 @@ export default function JoinScreen() {
                 autoCapitalize="words"
                 autoCorrect={false}
               />
-
-              <View style={styles.gap}>
-                <Text style={styles.label}>Your role</Text>
-                <Segmented<Role>
-                  value={role}
-                  onChange={setRole}
-                  options={[
-                    { key: 'girlfriend', label: 'Girlfriend' },
-                    { key: 'boyfriend', label: 'Boyfriend' },
-                  ]}
-                />
-              </View>
 
               <View style={styles.gap}>
                 <Field
@@ -214,14 +196,6 @@ const styles = StyleSheet.create({
 
   gap: {
     marginTop: spacing.xl,
-  },
-
-  label: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: colors.textMuted,
-    marginBottom: spacing.sm,
-    marginLeft: 4,
   },
 
   codeInput: {

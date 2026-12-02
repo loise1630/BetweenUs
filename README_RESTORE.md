@@ -10,13 +10,6 @@ The app expects the existing RPCs:
 - create_pairing_invite
 - redeem_pairing_code
 - recover_account_by_code
-- get_period_dashboard
-- save_period_settings
-- create_period_log
-- update_period_log
-- delete_period_log
-- save_period_symptom
-- delete_period_symptom
 
 Anonymous sign-ins must remain enabled in Supabase Authentication.
 
@@ -26,6 +19,5 @@ Anonymous sign-ins must remain enabled in Supabase Authentication.
 3. Run `npm install`.
 4. Run `npx expo start -c`.
 
-## New main-page behavior
-Who's Using -> either Boyfriend or Girlfriend -> `/period`.
-The Period/Cycle dashboard is now the shared main home. Feature buttons live underneath it.
+## Main-page behavior
+After choosing the connected role, the app opens the shared Between Us feature hub.

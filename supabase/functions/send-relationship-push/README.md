@@ -39,7 +39,7 @@ The function accepts only database-webhook requests carrying the private `x-rela
 
 ## Expo device setup
 
-1. Create/link the EAS project and put its project ID at `expo.extra.eas.projectId` in `app.json`.
+1. Create/link the EAS project and set `EXPO_PUBLIC_EAS_PROJECT_ID` in the app build environment. The dynamic app config maps it to `expo.extra.eas.projectId`.
 2. Configure Android FCM v1 and iOS APNs credentials for that EAS project. The app must run in a development or production build; Expo Go does not support remote push delivery on Android.
 3. Install a development build, open Settings → Notifications, grant permission, and enable push.
 4. Verify a message or shared check-in creates a row in `relationship_notifications`, then confirm the paired device receives a generic push. Push delivery is not complete until this is tested on real configured devices.

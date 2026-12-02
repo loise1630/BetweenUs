@@ -22,6 +22,7 @@ import {
 } from '../lib/account';
 import { getNotificationPreferences, markRelationshipNotificationsRead, savePushToken } from '../lib/relationshipData';
 import { getEasProjectId, loadNotificationsModule } from '../lib/pushNotifications';
+import '../lib/backgroundLocationTask';
 
 export default function RootLayout() {
   const pathname = usePathname();
@@ -44,14 +45,12 @@ export default function RootLayout() {
 
         const authenticatedRoutes = [
           '/home',
+          '/dashboard',
+          '/map-details',
+          '/maps',
+          '/together',
+          '/our-places',
           '/settings',
-          '/boyfriend',
-          '/period',
-          '/period-setup',
-          '/period-calendar',
-          '/period-logs',
-          '/period-symptoms',
-          '/insights',
           '/want',
           '/unsaid',
           '/little-things',
