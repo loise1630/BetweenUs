@@ -5,6 +5,19 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   plugins: [
     ...(config.plugins ?? []),
     [
+      '@rnmapbox/maps',
+      {
+        RNMapboxMapsVersion: '11.33.0',
+      },
+    ],
+    [
+      '@rnmapbox/navigation',
+      {
+        RNMapboxNavigationVersion: '3.33.0',
+        locationWhenInUsePermission: 'Between Us uses your location to guide you to your partner or a saved place.',
+      },
+    ],
+    [
       'expo-location',
       {
         locationWhenInUsePermission: 'Between Us uses your location to show you and your partner on your shared map.',
@@ -15,15 +28,6 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       },
     ],
   ],
-  android: {
-    ...config.android,
-    config: {
-      ...config.android?.config,
-      googleMaps: {
-        apiKey: process.env.GOOGLE_MAPS_ANDROID_API_KEY ?? '',
-      },
-    },
-  },
   extra: {
     ...config.extra,
     eas: {

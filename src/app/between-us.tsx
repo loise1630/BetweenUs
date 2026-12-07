@@ -2,7 +2,6 @@ import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { ScrollView, StyleSheet, Text, View, Pressable } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import SharedBottomNav from '../components/SharedBottomNav';
 
 const communication = [
   { title: 'Unsaid', icon: 'chatbubble-ellipses' as const, tint: '#FFD5E5', route: '/unsaid' },
@@ -34,7 +33,6 @@ export default function BetweenUsScreen() {
         <View style={styles.mapPreview}><View style={styles.roadOne} /><View style={styles.roadTwo} /><View style={styles.park} /><View style={styles.mapCenter}><Ionicons name="map" size={32} color="#8057E8" /></View><View style={styles.openMaps}><Ionicons name="map" size={17} color="#8057E8" /><Text style={styles.openMapsText}>Open Maps</Text></View></View>
       </Pressable>
     </ScrollView>
-    <SharedBottomNav />
   </View></SafeAreaView>;
 }
 

@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { SharedLocation } from '../lib/locationSharing';
 import type { RelationshipPlace } from '../lib/relationshipPlaces';
 
-export default function LiveMap({ tracking, onEnableLocation }: { locations: SharedLocation[]; places?: RelationshipPlace[]; currentUserId?: string; tracking: boolean; backgroundTracking: boolean; permissionGranted: boolean; error?: string; onEnableLocation: () => void; onEnableBackground?: () => void; onStopSharing?: () => void; onMapPress?: (coordinate: { latitude: number; longitude: number }) => void }) {
+export default function LiveMap({ tracking, onEnableLocation }: { locations: SharedLocation[]; places?: RelationshipPlace[]; currentUserId?: string; tracking: boolean; backgroundTracking: boolean; permissionGranted: boolean; error?: string; onEnableLocation: () => void; onEnableBackground?: () => void; onStopSharing?: () => void; onOpenDirections?: () => void; routeGeometry?: import('@rnmapbox/navigation').LineString; onMapPress?: (coordinate: { latitude: number; longitude: number }) => void }) {
   return <View style={styles.map}><Ionicons name="map-outline" size={32} color="#C86984" /><Text style={styles.title}>Open the mobile app for the live map</Text><Text style={styles.description}>Device location and live sharing are available in the iOS and Android apps.</Text>{!tracking ? <Pressable onPress={onEnableLocation} style={styles.button}><Text style={styles.buttonText}>Enable location sharing</Text></Pressable> : null}</View>;
 }
 

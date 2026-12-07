@@ -3,12 +3,9 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import type { LatLng } from 'react-native-maps';
 
 import LiveMap from '../components/LiveMap';
-import SharedBottomNav from '../components/SharedBottomNav';
 import { useLiveLocationSharing } from '../hooks/use-live-location-sharing';
-import { getAccountState } from '../lib/account';
 import { addRelationshipPlace, getRelationshipPlaces, RelationshipPlace, setRelationshipPlaceVisited, subscribeRelationshipPlaces } from '../lib/relationshipPlaces';
 
 type PlaceView = 'saved' | 'history' | 'date';
@@ -16,9 +13,9 @@ type PlaceView = 'saved' | 'history' | 'date';
 export default function OurPlacesScreen() {
   const location = useLiveLocationSharing();
   const [places, setPlaces] = useState<RelationshipPlace[]>([]);
-  const [currentUserId, setCurrentUserId] = useState<string>();
   const [draft, setDraft] = useState('');
-  const [coordinate, setCoordinate] = useState<LatLng | null>(null);
+  const [placeNotes, setPlaceNotes] = useState('');
+  const [coordinate, setCoordinate] = useState<{ latitude: number; longitude: number } | null>(null);
   const [showAdd, setShowAdd] = useState(false);
   const [placeView, setPlaceView] = useState<PlaceView>('saved');
   const [selectedDatePlace, setSelectedDatePlace] = useState<string | null>(null);
@@ -26,8 +23,7 @@ export default function OurPlacesScreen() {
 
   const loadPlaces = useCallback(async () => {
     try {
-      const [account, sharedPlaces] = await Promise.all([getAccountState(), getRelationshipPlaces()]);
-      setCurrentUserId(account.user_id);
+      const sharedPlaces = await getRelationshipPlaces();
       setPlaces(sharedPlaces);
     } catch (error: any) {
       Alert.alert('Could not load places', error?.message || 'Apply the location and places database migration, then try again.');
@@ -55,9 +51,10 @@ export default function OurPlacesScreen() {
     }
     try {
       setSaving(true);
-      const place = await addRelationshipPlace(draft, coordinate.latitude, coordinate.longitude);
+      const place = await addRelationshipPlace(draft, coordinate.latitude, coordinate.longitude, false, placeNotes);
       setPlaces((current) => [place, ...current]);
       setDraft('');
+      setPlaceNotes('');
       setCoordinate(null);
       setShowAdd(false);
     } catch (error: any) {
@@ -87,7 +84,7 @@ export default function OurPlacesScreen() {
       <LiveMap
         locations={location.locations}
         places={places}
-        currentUserId={currentUserId}
+        currentUserId={location.currentUserId}
         tracking={location.tracking}
         backgroundTracking={location.backgroundTracking}
         permissionGranted={location.permissionGranted}
@@ -95,7 +92,8 @@ export default function OurPlacesScreen() {
         onEnableLocation={() => void location.enable()}
         onEnableBackground={() => void location.enableBackground()}
         onStopSharing={() => void location.disable()}
-        onMapPress={(next: LatLng) => { setCoordinate(next); setShowAdd(true); setPlaceView('saved'); }}
+        onOpenDirections={() => { const target = location.locations.find((item) => item.user_id !== location.currentUserId); if (target) router.push({ pathname: '/navigation', params: { latitude: String(target.latitude), longitude: String(target.longitude), destinationName: 'Your partner', mode: 'Bicycle' } } as unknown as import('expo-router').Href); }}
+        onMapPress={(next: { latitude: number; longitude: number }) => { setCoordinate(next); setShowAdd(true); setPlaceView('saved'); }}
       />
 
       <View style={styles.actions}>
@@ -112,6 +110,7 @@ export default function OurPlacesScreen() {
           <TextInput value={draft} onChangeText={setDraft} maxLength={120} placeholder="Place name" placeholderTextColor="#A49AA1" style={styles.input} returnKeyType="done" onSubmitEditing={() => void savePlace()} />
           <Pressable disabled={saving} onPress={() => void savePlace()} style={styles.save} accessibilityRole="button" accessibilityLabel="Save place"><Ionicons name={saving ? 'hourglass-outline' : 'checkmark'} size={20} color="#FFFFFF" /></Pressable>
         </View>
+        <TextInput value={placeNotes} onChangeText={setPlaceNotes} maxLength={500} placeholder="Add a note for your partner (optional)" placeholderTextColor="#A49AA1" style={[styles.input, styles.notesInput]} multiline />
       </View> : null}
 
       {placeView === 'date' ? <View style={styles.form}>
@@ -127,11 +126,10 @@ export default function OurPlacesScreen() {
       <Text style={styles.section}>{placeView === 'history' ? 'Place History' : 'All saved places'}</Text>
       {visiblePlaces.length ? visiblePlaces.map((place) => <View key={place.id} style={styles.placeRow}>
         <Ionicons name={place.visited ? 'checkmark-circle-outline' : 'location-outline'} size={20} color="#C86984" />
-        <Text style={styles.placeName}>{place.place_name}</Text>
+        <View style={styles.placeCopy}><Text style={styles.placeName}>{place.place_name}</Text>{place.notes ? <Text style={styles.placeNote}>{place.notes}</Text> : null}</View>
         {!place.visited ? <Pressable onPress={() => void markVisited(place)} style={styles.visitedButton}><Text style={styles.visitedText}>Been here</Text></Pressable> : null}
       </View>) : <View style={styles.empty}><Ionicons name={placeView === 'history' ? 'time-outline' : 'heart-outline'} size={22} color="#D78CA0" /><Text style={styles.emptyText}>{placeView === 'history' ? 'Places you have visited together will appear here.' : 'Tap Add Place, then choose a spot on the map.'}</Text></View>}
     </ScrollView>
-    <SharedBottomNav />
   </View></SafeAreaView>;
 }
 
@@ -143,7 +141,7 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: '#FFF8FC' }, screen: { flex: 1 }, content: { padding: 16, paddingBottom: 95 },
   kicker: { marginTop: 5, color: '#C86984', fontSize: 9, fontWeight: '800', letterSpacing: 1.4 }, title: { marginTop: 6, color: '#30282D', fontSize: 27, fontWeight: '700' }, subtitle: { marginTop: 5, marginBottom: 14, color: '#8E7F87', fontSize: 12, lineHeight: 18 },
   actions: { marginTop: 14, flexDirection: 'row', flexWrap: 'wrap', gap: 8 }, action: { minHeight: 40, paddingHorizontal: 10, borderRadius: 14, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#F0E1E6', flexDirection: 'row', alignItems: 'center', gap: 4 }, actionText: { color: '#51434A', fontSize: 10, fontWeight: '600' }, primary: { backgroundColor: '#D97791', borderColor: '#D97791' }, primaryText: { color: '#FFFFFF' },
-  form: { marginTop: 13, padding: 13, borderRadius: 16, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#F0E1E6' }, formTitle: { color: '#342C31', fontSize: 12, fontWeight: '700' }, formHint: { marginTop: 4, color: '#92828A', fontSize: 10, lineHeight: 15 }, inputRow: { marginTop: 9, flexDirection: 'row', gap: 8 }, input: { flex: 1, height: 42, paddingHorizontal: 12, borderRadius: 12, backgroundColor: '#FFF9FB', borderWidth: 1, borderColor: '#F0E1E6', fontSize: 12, color: '#342C31' }, save: { width: 42, height: 42, borderRadius: 13, backgroundColor: '#D97791', alignItems: 'center', justifyContent: 'center' },
-  section: { marginTop: 18, marginBottom: 8, color: '#342C31', fontSize: 13, fontWeight: '700' }, placeRow: { minHeight: 48, marginBottom: 7, paddingHorizontal: 13, borderRadius: 14, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#F0E1E6', flexDirection: 'row', alignItems: 'center', gap: 9 }, placeName: { flex: 1, color: '#51434A', fontSize: 12, fontWeight: '600' }, visitedButton: { paddingHorizontal: 9, paddingVertical: 6, borderRadius: 11, backgroundColor: '#FFF0F4' }, visitedText: { color: '#B65770', fontSize: 9, fontWeight: '700' }, selectedText: { marginTop: 4, color: '#B65770', fontSize: 10, fontWeight: '600' },
+  form: { marginTop: 13, padding: 13, borderRadius: 16, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#F0E1E6' }, formTitle: { color: '#342C31', fontSize: 12, fontWeight: '700' }, formHint: { marginTop: 4, color: '#92828A', fontSize: 10, lineHeight: 15 }, inputRow: { marginTop: 9, flexDirection: 'row', gap: 8 }, input: { flex: 1, height: 42, paddingHorizontal: 12, borderRadius: 12, backgroundColor: '#FFF9FB', borderWidth: 1, borderColor: '#F0E1E6', fontSize: 12, color: '#342C31' }, notesInput: { marginTop: 8, minHeight: 60, paddingTop: 10, textAlignVertical: 'top' }, save: { width: 42, height: 42, borderRadius: 13, backgroundColor: '#D97791', alignItems: 'center', justifyContent: 'center' },
+  section: { marginTop: 18, marginBottom: 8, color: '#342C31', fontSize: 13, fontWeight: '700' }, placeRow: { minHeight: 48, marginBottom: 7, paddingHorizontal: 13, borderRadius: 14, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#F0E1E6', flexDirection: 'row', alignItems: 'center', gap: 9 }, placeCopy: { flex: 1, paddingVertical: 8 }, placeName: { color: '#51434A', fontSize: 12, fontWeight: '600' }, placeNote: { marginTop: 2, color: '#92828A', fontSize: 10, lineHeight: 14 }, visitedButton: { paddingHorizontal: 9, paddingVertical: 6, borderRadius: 11, backgroundColor: '#FFF0F4' }, visitedText: { color: '#B65770', fontSize: 9, fontWeight: '700' }, selectedText: { marginTop: 4, color: '#B65770', fontSize: 10, fontWeight: '600' },
   empty: { minHeight: 72, paddingHorizontal: 15, borderRadius: 16, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#F0E1E6', flexDirection: 'row', alignItems: 'center', gap: 10 }, emptyText: { flex: 1, color: '#92828A', fontSize: 11, lineHeight: 16 }, dateButton: { minHeight: 40, marginTop: 10, alignSelf: 'flex-start', paddingHorizontal: 12, borderRadius: 13, backgroundColor: '#D97791', flexDirection: 'row', alignItems: 'center', gap: 5 }, dateButtonText: { color: '#FFFFFF', fontSize: 10, fontWeight: '700' },
 });

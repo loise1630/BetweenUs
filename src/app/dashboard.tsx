@@ -4,7 +4,6 @@ import { useCallback, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View, Pressable, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import LiveMap from '../components/LiveMap';
-import SharedBottomNav from '../components/SharedBottomNav';
 import { useLiveLocationSharing } from '../hooks/use-live-location-sharing';
 import { getAccountState } from '../lib/account';
 import { RelationshipNotification, getRelationshipNotifications, subscribeRelationshipNotifications } from '../lib/relationshipData';
@@ -28,7 +27,6 @@ export default function DashboardScreen() {
   const { width, height } = useWindowDimensions();
   const mapHeight = Math.min(width * 0.67, height * 0.41);
   const location = useLiveLocationSharing();
-  const [currentUserId, setCurrentUserId] = useState<string>();
   const [partnerId, setPartnerId] = useState<string>();
   const [notification, setNotification] = useState<RelationshipNotification | null>(null);
   const [message, setMessage] = useState<PartnerMessage | null>(null);
@@ -39,7 +37,6 @@ export default function DashboardScreen() {
         getAccountState(), getRelationshipNotifications(), getPartnerMessages(),
       ]);
       const pairedId = account.members?.find((member) => member.user_id !== account.user_id)?.user_id;
-      setCurrentUserId(account.user_id);
       setPartnerId(pairedId);
       setNotification(notifications.find((item) => item.actor_id === pairedId) ?? null);
       setUnreadCount(notifications.filter((item) => item.actor_id === pairedId && !item.read_at).length);
@@ -73,7 +70,7 @@ export default function DashboardScreen() {
   return <SafeAreaView style={styles.safe} edges={['top']}><View style={styles.wrap}>
     <View pointerEvents="none" style={styles.glowOne} /><View pointerEvents="none" style={styles.glowTwo} />
     <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-      <LiveMap locations={location.locations} currentUserId={currentUserId} tracking={location.tracking} backgroundTracking={location.backgroundTracking} permissionGranted={location.permissionGranted} error={location.error} onEnableLocation={() => void location.enable()} onEnableBackground={() => void location.enableBackground()} onStopSharing={() => void location.disable()} mapHeight={mapHeight} onToggleExpanded={() => router.push('/map-details')} onOpenPlaces={() => router.push('/our-places')} />
+      <LiveMap locations={location.locations} currentUserId={location.currentUserId} tracking={location.tracking} backgroundTracking={location.backgroundTracking} permissionGranted={location.permissionGranted} error={location.error} onEnableLocation={() => void location.enable()} onEnableBackground={() => void location.enableBackground()} onStopSharing={() => void location.disable()} onOpenDirections={() => { const target = location.locations.find((item) => item.user_id !== location.currentUserId); if (target) router.push({ pathname: '/navigation', params: { latitude: String(target.latitude), longitude: String(target.longitude), destinationName: 'Your partner', mode: 'Bicycle' } } as unknown as import('expo-router').Href); }} mapHeight={mapHeight} onToggleExpanded={() => router.push('/map-details')} onOpenPlaces={() => router.push('/our-places')} />
       <View style={styles.sectionHeader}><View style={styles.sectionLabel}><Ionicons name="notifications-outline" size={25} color="#171A46" /><Text style={styles.sectionTitle}>Notification</Text></View><Pressable onPress={() => router.push('/notifications')} style={styles.seeAll}><Text style={styles.seeAllText}>See all</Text><Ionicons name="chevron-forward" size={22} color="#8057E8" /></Pressable></View>
       <View style={styles.updates}>
         <UpdateCard icon="notifications-outline" title={notification ? 'New notification' : 'New notification'} subtitle={notification ? notificationText : 'From your partner'} time={ago(notification?.created_at) || '2m ago'} color="#D9E7FF" badge={unreadCount} onPress={() => router.push('/notifications')} />
@@ -86,7 +83,6 @@ export default function DashboardScreen() {
         <Ionicons name="heart" size={48} color="#C684EF" style={styles.highlightHeart} />
       </Pressable>
     </ScrollView>
-    <SharedBottomNav />
   </View></SafeAreaView>;
 }
 

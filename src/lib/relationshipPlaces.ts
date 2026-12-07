@@ -8,6 +8,7 @@ export type RelationshipPlace = {
   latitude: number;
   longitude: number;
   visited: boolean;
+  notes: string;
   created_at: string;
   visited_at: string | null;
 };
@@ -21,13 +22,13 @@ async function getPairedUserId() {
 export async function getRelationshipPlaces() {
   await getPairedUserId();
   const { data, error } = await supabase.from('relationship_places')
-    .select('id,user_id,place_name,latitude,longitude,visited,created_at,visited_at')
+    .select('id,user_id,place_name,latitude,longitude,visited,notes,created_at,visited_at')
     .order('created_at', { ascending: false });
   if (error) throw error;
   return (data ?? []) as RelationshipPlace[];
 }
 
-export async function addRelationshipPlace(name: string, latitude: number, longitude: number, visited = false) {
+export async function addRelationshipPlace(name: string, latitude: number, longitude: number, visited = false, notes = '') {
   const placeName = name.trim();
   if (!placeName || placeName.length > 120) throw new Error('Enter a place name (up to 120 characters).');
   const userId = await getPairedUserId();
@@ -37,8 +38,9 @@ export async function addRelationshipPlace(name: string, latitude: number, longi
     latitude,
     longitude,
     visited,
+    notes: notes.trim(),
     visited_at: visited ? new Date().toISOString() : null,
-  }).select('id,user_id,place_name,latitude,longitude,visited,created_at,visited_at').single();
+  }).select('id,user_id,place_name,latitude,longitude,visited,notes,created_at,visited_at').single();
   if (error) throw error;
   return data as RelationshipPlace;
 }

@@ -1,11 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
-import { router, useNavigation } from 'expo-router';
+import { router, useLocalSearchParams, useNavigation } from 'expo-router';
 import { CommonActions } from 'expo-router/react-navigation';
 import { useState } from 'react';
 import {
   Alert,
   KeyboardAvoidingView,
   Platform,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -16,6 +17,7 @@ import {
   ensureAnonymousSession,
   getAccountState,
   saveAccountState,
+  type AccountRole,
 } from '../lib/account';
 
 import { supabase } from '../lib/supabase';
@@ -32,10 +34,18 @@ import {
 } from '../lib/ui';
 
 export default function JoinScreen() {
+  const params = useLocalSearchParams<{
+    role?: string;
+    name?: string;
+    code?: string;
+  }>();
   const navigation = useNavigation();
 
-  const [name, setName] = useState('');
-  const [code, setCode] = useState('');
+  const initialRole: AccountRole | null =
+    params.role === 'girlfriend' || params.role === 'boyfriend' ? params.role : null;
+  const [role, setRole] = useState<AccountRole | null>(initialRole);
+  const [name, setName] = useState(typeof params.name === 'string' ? params.name : '');
+  const [code, setCode] = useState(typeof params.code === 'string' ? params.code : '');
   const [loading, setLoading] = useState(false);
 
   const cleanCode = code
@@ -44,6 +54,7 @@ export default function JoinScreen() {
     .slice(0, 6);
 
   const canConnect =
+    role !== null &&
     name.trim().length > 0 &&
     cleanCode.length === 6 &&
     !loading;
@@ -59,6 +70,7 @@ export default function JoinScreen() {
       const { data, error } = await supabase.rpc('redeem_pairing_code', {
         p_code: cleanCode,
         p_name: name.trim(),
+        p_role: role,
       });
 
       if (error) throw error;
@@ -123,10 +135,30 @@ export default function JoinScreen() {
             <Heading
               eyebrow="Join your partner"
               title="Enter their pairing code."
-              subtitle="Add your name and the six-character code they shared. Your role will be assigned automatically."
+              subtitle="Add your name, choose your role, and enter the six-character code they shared."
             />
 
             <Card style={styles.card}>
+              <Text style={styles.fieldLabel}>Your role</Text>
+              <View style={styles.roles}>
+                {(['girlfriend', 'boyfriend'] as const).map((option) => {
+                  const selected = role === option;
+                  return (
+                    <Pressable
+                      key={option}
+                      accessibilityRole="radio"
+                      accessibilityState={{ selected }}
+                      onPress={() => setRole(option)}
+                      style={[styles.roleOption, selected && styles.roleOptionSelected]}
+                    >
+                      <Text style={[styles.roleText, selected && styles.roleTextSelected]}>
+                        {option === 'girlfriend' ? 'Girlfriend' : 'Boyfriend'}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+
               <Field
                 label="Your name"
                 value={name}
@@ -193,6 +225,13 @@ const styles = StyleSheet.create({
   card: {
     marginTop: spacing.xxl,
   },
+
+  fieldLabel: { color: colors.text, fontSize: 13, fontWeight: '600', marginBottom: spacing.sm },
+  roles: { flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.xl },
+  roleOption: { flex: 1, minHeight: 48, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
+  roleOptionSelected: { borderColor: colors.blue, backgroundColor: colors.blueSoft },
+  roleText: { color: colors.textMuted, fontSize: 14, fontWeight: '600' },
+  roleTextSelected: { color: colors.blue },
 
   gap: {
     marginTop: spacing.xl,

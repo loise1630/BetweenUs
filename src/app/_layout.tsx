@@ -8,6 +8,7 @@ import { StatusBar } from 'expo-status-bar';
 
 import {
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
 } from 'react';
@@ -20,12 +21,21 @@ import {
 import {
   getAccountState,
 } from '../lib/account';
+import SharedBottomNav from '../components/SharedBottomNav';
 import { getNotificationPreferences, markRelationshipNotificationsRead, savePushToken } from '../lib/relationshipData';
 import { getEasProjectId, loadNotificationsModule } from '../lib/pushNotifications';
 import '../lib/backgroundLocationTask';
 
 export default function RootLayout() {
   const pathname = usePathname();
+  const tabOrder = ['/notifications', '/between-us', '/dashboard', '/settings'];
+  const currentTab = tabOrder.findIndex((route) => pathname === route);
+  const previousPath = useRef(pathname);
+  // Read the last route to choose the direction for the active stack transition.
+  // eslint-disable-next-line react-hooks/refs
+  const previousTab = tabOrder.findIndex((route) => previousPath.current === route);
+  const tabAnimation = currentTab >= 0 && previousTab >= 0 && currentTab < previousTab ? 'slide_from_left' : 'slide_from_right';
+  useLayoutEffect(() => { previousPath.current = pathname; }, [pathname]);
 
   const [checking, setChecking] =
     useState(true);
@@ -182,18 +192,19 @@ export default function RootLayout() {
   }
 
   return (
-    <>
+    <View style={{ flex: 1 }}>
       <StatusBar style="dark" />
 
       <Stack
         screenOptions={{
           headerShown: false,
-          animation: 'slide_from_right',
+          animation: currentTab >= 0 && previousTab >= 0 && currentTab !== previousTab ? tabAnimation : 'slide_from_right',
           contentStyle: {
             backgroundColor: '#FDFDFB',
           },
         }}
       />
-    </>
+      {['/dashboard', '/between-us', '/notifications', '/settings', '/our-places', '/together'].includes(pathname) ? <SharedBottomNav /> : null}
+    </View>
   );
 }
