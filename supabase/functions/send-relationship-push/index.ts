@@ -80,6 +80,12 @@ Deno.serve(async (request) => {
   if (tokenError) return json({ error: tokenError.message }, 500);
   if (!tokens?.length) return json({ skipped: true, reason: 'No registered devices' });
 
+  let arrivedPlaceName = 'a saved place';
+  if ((notification.kind === 'place_arrival' || notification.kind === 'place_departure') && notification.source_id) {
+    const { data: place } = await supabase.from('relationship_places').select('place_name').eq('id', notification.source_id).maybeSingle();
+    if (place?.place_name) arrivedPlaceName = place.place_name;
+  }
+
   const title = 'Between Us';
   const body = preferences.preview_on_lock_screen
     ? notification.kind === 'reply'
@@ -92,6 +98,10 @@ Deno.serve(async (request) => {
               ? 'Your partner added something to Between Us.'
               : notification.kind === 'shared_place'
                 ? 'Your partner saved a place for you two.'
+                : notification.kind === 'place_arrival'
+                  ? `Your partner has arrived at ${arrivedPlaceName}.`
+                  : notification.kind === 'place_departure'
+                    ? `Your partner left ${arrivedPlaceName}.`
               : 'You have a new message.'
     : 'You have a new update.';
 
@@ -102,6 +112,10 @@ Deno.serve(async (request) => {
       : notification.kind === 'shared_entry'
         ? '/between-us'
       : notification.kind === 'shared_place'
+        ? '/our-places'
+      : notification.kind === 'place_arrival'
+        ? '/our-places'
+      : notification.kind === 'place_departure'
         ? '/our-places'
         : '/messages';
 

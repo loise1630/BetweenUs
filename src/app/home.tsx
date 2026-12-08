@@ -66,7 +66,7 @@ const SoftBlob = memo(function SoftBlob({
   travel?: number;
   duration?: number;
 }) {
-  const float = useRef(new Animated.Value(0)).current;
+  const [float] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
     const loop = Animated.loop(
@@ -161,10 +161,10 @@ const RoleCard = memo(function RoleCard({
   onPress: () => void;
 }) {
   // non-native (colors / shadow)
-  const sel = useRef(new Animated.Value(selected ? 1 : 0)).current;
+  const [sel] = useState(() => new Animated.Value(selected ? 1 : 0));
   // native (scale)
-  const press = useRef(new Animated.Value(1)).current;
-  const pop = useRef(new Animated.Value(selected ? 1 : 0)).current;
+  const [press] = useState(() => new Animated.Value(1));
+  const [pop] = useState(() => new Animated.Value(selected ? 1 : 0));
 
   const first = useRef(true);
 
@@ -270,16 +270,14 @@ export default function HomeScreen() {
   const [selectedRole, setSelectedRole] = useState<Role>('boyfriend');
 
   // entrance animation values: header, roles, code, button
-  const entrance = useRef(
-    [0, 1, 2, 3].map(() => new Animated.Value(0))
-  ).current;
+  const [entrance] = useState(() => [0, 1, 2, 3].map(() => new Animated.Value(0)));
 
   // code reveal + eye / button micro-interactions
-  const codeFade = useRef(new Animated.Value(1)).current;
-  const eyePress = useRef(new Animated.Value(1)).current;
-  const settingsPress = useRef(new Animated.Value(1)).current;
-  const buttonPress = useRef(new Animated.Value(1)).current;
-  const arrowNudge = useRef(new Animated.Value(0)).current;
+  const [codeFade] = useState(() => new Animated.Value(1));
+  const [eyePress] = useState(() => new Animated.Value(1));
+  const [settingsPress] = useState(() => new Animated.Value(1));
+  const [buttonPress] = useState(() => new Animated.Value(1));
+  const [arrowNudge] = useState(() => new Animated.Value(0));
 
   const loadAccount = useCallback(async () => {
     try {

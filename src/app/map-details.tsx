@@ -18,11 +18,10 @@ export default function MapDetailsScreen() {
   const [route, setRoute] = useState<Route | null>(null);
   const [routeLoading, setRouteLoading] = useState(false);
   const [routeError, setRouteError] = useState('');
-  const [routeRequest, setRouteRequest] = useState<{ origin?: [number, number]; destination: [number, number] } | null>(null);
   const [notificationMessage, setNotificationMessage] = useState('');
   const [sendingMessage, setSendingMessage] = useState(false);
   const minSheetHeight = height * 0.35;
-  const maxSheetHeight = height * 0.54;
+  const maxSheetHeight = Math.min(height * 0.72, height - 48);
   const [sheetHeight] = useState(() => new Animated.Value(minSheetHeight));
   const sheetHeightRef = useRef(minSheetHeight);
   const gestureStartRef = useRef(minSheetHeight);
@@ -54,7 +53,12 @@ export default function MapDetailsScreen() {
   const mine = location.locations.find((item) => item.user_id === location.currentUserId);
   const partner = location.locations.find((item) => item.user_id !== location.currentUserId);
   const distance = mine && partner ? distanceKm(mine.latitude, mine.longitude, partner.latitude, partner.longitude) : undefined;
-  const distanceLabel = distance == null ? '—' : `${distance < 10 ? distance.toFixed(1) : Math.round(distance)} km`;
+  const routeDistanceKm = route ? route.distance / 1000 : undefined;
+  const originLatitude = mine ? Number(mine.latitude.toFixed(3)) : null;
+  const originLongitude = mine ? Number(mine.longitude.toFixed(3)) : null;
+  const destinationLatitude = partner ? Number(partner.latitude.toFixed(4)) : null;
+  const destinationLongitude = partner ? Number(partner.longitude.toFixed(4)) : null;
+  const distanceLabel = routeDistanceKm != null ? `${routeDistanceKm < 10 ? routeDistanceKm.toFixed(1) : Math.round(routeDistanceKm)} km` : distance == null ? '—' : `${distance < 10 ? distance.toFixed(1) : Math.round(distance)} km`;
   const etaMinutes = route ? Math.max(1, Math.round(route.expectedTravelTime / 60)) : undefined;
 
   useEffect(() => {
@@ -64,20 +68,20 @@ export default function MapDetailsScreen() {
       try {
         setRoute(null);
         setRouteError('');
-        setRouteLoading(Boolean(showRoute && routeRequest));
+        setRouteLoading(destinationLatitude != null && destinationLongitude != null);
         await Promise.resolve();
-        if (!showRoute || !routeRequest) return;
+        if (destinationLatitude == null || destinationLongitude == null) return;
         let origin: [number, number];
-        if (routeRequest.origin) {
-          origin = routeRequest.origin;
+        if (originLatitude != null && originLongitude != null) {
+          origin = [originLongitude, originLatitude];
         } else {
           const permission = await Location.requestForegroundPermissionsAsync();
-          if (!permission.granted) throw new Error('Allow location access to get a route from your current position.');
+          if (!permission.granted) throw new Error('Allow location access to calculate a route from your current position.');
           const current = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
           origin = [current.coords.longitude, current.coords.latitude];
         }
         const response = await Navigation.requestRoutes({
-          waypoints: [origin, { coordinate: routeRequest.destination, name: 'Your partner' }],
+          waypoints: [origin, { coordinate: [destinationLongitude, destinationLatitude], name: 'Your partner' }],
           profile: getMapboxProfile(mode),
           alternatives: false,
           language: 'en',
@@ -100,13 +104,9 @@ export default function MapDetailsScreen() {
       active = false;
       if (requestedRoute && !requestedRoute.isReleased) requestedRoute.release();
     };
-  }, [mode, routeRequest, showRoute]);
+  }, [mode, originLatitude, originLongitude, destinationLatitude, destinationLongitude]);
   const getDirections = () => {
     if (!partner) return;
-    setRouteRequest({
-      origin: mine ? [mine.longitude, mine.latitude] : undefined,
-      destination: [partner.longitude, partner.latitude],
-    });
     setShowRoute(true);
     setExpanded(true);
     const target = maxSheetHeight;
@@ -132,7 +132,7 @@ export default function MapDetailsScreen() {
   };
 
   return <SafeAreaView style={styles.safe} edges={[]}><View style={styles.background}>
-      <View style={styles.mapFrame}><LiveMap locations={location.locations} currentUserId={location.currentUserId} tracking={location.tracking} backgroundTracking={location.backgroundTracking} permissionGranted={location.permissionGranted} error={location.error} routeGeometry={showRoute ? route?.geometry : undefined} onOpenDirections={getDirections} onEnableLocation={() => void location.enable()} onEnableBackground={() => void location.enableBackground()} onStopSharing={() => void location.disable()} mapHeight={height * 0.84} expanded onToggleExpanded={() => router.back()} onOpenPlaces={() => router.push('/our-places')} /></View>
+      <View style={styles.mapFrame}><LiveMap locations={location.locations} currentUserId={location.currentUserId} tracking={location.tracking} backgroundTracking={location.backgroundTracking} permissionGranted={location.permissionGranted} error={location.error} routeGeometry={route?.geometry} onOpenDirections={getDirections} onEnableLocation={() => void location.enable()} onEnableBackground={() => void location.enableBackground()} onStopSharing={() => void location.disable()} mapHeight={height * 0.84} expanded controls="map-details" onToggleExpanded={() => router.back()} onOpenPlaces={() => router.push('/our-places')} /></View>
       <Pressable onPress={() => router.back()} style={styles.back}><Ionicons name="chevron-back" size={23} color="#17182C" /></Pressable>
       <Animated.View {...pan.panHandlers} style={[styles.sheet, { height: sheetHeight, overflow: 'hidden' }]}>
         <View style={styles.dragArea}><View style={styles.grabber} /></View>
@@ -143,15 +143,15 @@ export default function MapDetailsScreen() {
         </View>
         <View style={styles.metrics}>
           <Metric icon="navigate" value={distanceLabel} label={route ? 'Route distance' : 'Direct distance'} />
-          <Metric icon="time-outline" value={etaMinutes == null ? '—' : `≈ ${etaMinutes} Min`} label="Route time" />
+          <Metric icon="time-outline" value={etaMinutes == null ? (routeLoading ? '…' : '—') : `≈ ${etaMinutes} Min`} label="Route time" />
           <Metric mode={mode} />
         </View>
         {showRoute ? <>
           <View style={styles.routeHeading}><View style={styles.routeModeIcon}>{mode === 'Motorcycle' ? <MaterialCommunityIcons name="motorbike" size={30} color="#151622" /> : <Ionicons name={mode === 'Bicycle' ? 'bicycle-outline' : mode === 'Car' ? 'car-outline' : 'walk-outline'} size={30} color="#151622" />}</View><View style={styles.routeCopy}><Text style={styles.routeTitle}>Route to your partner</Text><Text style={styles.routeSubtitle}>{routeLoading ? `Finding a ${mode.toLowerCase()} route…` : routeError || route?.legs[0]?.summary || `${mode} route`}</Text></View></View>
           <View style={styles.routeStats}><Text style={styles.routeStat}>{distanceLabel}{'\n'}<Text style={styles.routeMuted}>Route distance</Text></Text><View style={styles.routeDivider} /><Text style={styles.routeStat}>{etaMinutes == null ? '—' : `≈ ${etaMinutes} Min`}{'\n'}<Text style={styles.routeMuted}>Travel time</Text></Text></View>
           <View style={styles.routeStep}><Ionicons name="navigate" size={25} color="#E85F82" /><View style={styles.routeCopy}><Text style={styles.routeTitle}>{route?.legs[0]?.steps[0]?.instruction || (routeLoading ? 'Calculating route instructions…' : 'Route instructions unavailable')}</Text><Text style={styles.routeSubtitle}>{route ? `${route.legs[0]?.steps[0]?.name || 'First leg'} · ${distanceLabel}` : 'The live route and turn instructions load from Mapbox.'}</Text></View></View>
-          <Pressable disabled={!route} onPress={startNavigation} style={[styles.directions, !route && { opacity: 0.55 }]}><Ionicons name="navigate" size={22} color="#FFFFFF" /><Text style={styles.directionsText}>{routeLoading ? 'Finding Route…' : 'Start Navigation'}</Text></Pressable>
           <Pressable onPress={() => setShowRoute(false)} style={styles.backToDetails}><Text style={styles.routeSubtitle}>Back to location details</Text></Pressable>
+          <Pressable disabled={!route} onPress={startNavigation} style={[styles.directions, !route && { opacity: 0.55 }]}><Ionicons name="navigate" size={22} color="#FFFFFF" /><Text style={styles.directionsText}>{routeLoading ? 'Finding Route…' : 'Start Navigation'}</Text></Pressable>
         </> : <>
           <View style={styles.transport}><Text style={styles.transportTitle}>Mode of Transportation</Text><View style={styles.modeRow}>{TRAVEL_MODES.map((item) => <Pressable key={item} onPress={() => setMode(item)} style={[styles.modeButton, mode === item && styles.modeSelected]} accessibilityRole="button" accessibilityState={{ selected: mode === item }}>{item === 'Motorcycle' ? <MaterialCommunityIcons name="motorbike" size={23} color="#151622" /> : <Ionicons name={item === 'Bicycle' ? 'bicycle-outline' : item === 'Car' ? 'car-outline' : 'walk-outline'} size={23} color="#151622" />}<Text style={styles.modeText}>{item}</Text></Pressable>)}</View></View>
           {expanded ? (
@@ -168,7 +168,7 @@ export default function MapDetailsScreen() {
             </>
           ) : null}
         </>}
-        <Pressable onPress={getDirections} disabled={!partner} style={({ pressed }) => [styles.directions, (!partner || pressed) && { opacity: 0.65 }]}><Ionicons name="navigate" size={24} color="#FFFFFF" /><Text style={styles.directionsText}>Get Directions</Text></Pressable>
+        {!showRoute ? <Pressable onPress={getDirections} disabled={!partner} style={({ pressed }) => [styles.directions, (!partner || pressed) && { opacity: 0.65 }]}><Ionicons name="navigate" size={24} color="#FFFFFF" /><Text style={styles.directionsText}>Get Directions</Text></Pressable> : null}
       </Animated.View>
   </View></SafeAreaView>;
 }

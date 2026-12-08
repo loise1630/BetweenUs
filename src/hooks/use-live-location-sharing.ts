@@ -27,7 +27,7 @@ export function useLiveLocationSharing() {
         setError('Location permission is off. Allow it in your device settings to share your location.');
         return;
       }
-      const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+      const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
       await publishMyLocation(position.coords.latitude, position.coords.longitude, position.coords.accuracy);
       setLocations(await getSharedLocations());
       await startWatching.current?.();
@@ -72,11 +72,11 @@ export function useLiveLocationSharing() {
       const alreadyStarted = await Location.hasStartedLocationUpdatesAsync(BACKGROUND_LOCATION_TASK);
       if (!alreadyStarted) {
         await Location.startLocationUpdatesAsync(BACKGROUND_LOCATION_TASK, {
-          accuracy: Location.Accuracy.Balanced,
-          timeInterval: 60000,
-          distanceInterval: 50,
-          deferredUpdatesInterval: 60000,
-          deferredUpdatesDistance: 50,
+          accuracy: Location.Accuracy.High,
+          timeInterval: 30000,
+          distanceInterval: 20,
+          deferredUpdatesInterval: 30000,
+          deferredUpdatesDistance: 20,
           pausesUpdatesAutomatically: true,
           showsBackgroundLocationIndicator: true,
           foregroundService: {
@@ -101,9 +101,9 @@ export function useLiveLocationSharing() {
     const start = async () => {
       if (watch.current) return;
       watch.current = await Location.watchPositionAsync({
-        accuracy: Location.Accuracy.Balanced,
-        timeInterval: 15000,
-        distanceInterval: 25,
+        accuracy: Location.Accuracy.High,
+        timeInterval: 5000,
+        distanceInterval: 10,
       }, (position) => {
         const next = {
           latitude: position.coords.latitude,

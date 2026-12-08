@@ -20,6 +20,7 @@ export default function OurPlacesScreen() {
   const [placeView, setPlaceView] = useState<PlaceView>('saved');
   const [selectedDatePlace, setSelectedDatePlace] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [category, setCategory] = useState<RelationshipPlace['category']>('other');
 
   const loadPlaces = useCallback(async () => {
     try {
@@ -51,7 +52,7 @@ export default function OurPlacesScreen() {
     }
     try {
       setSaving(true);
-      const place = await addRelationshipPlace(draft, coordinate.latitude, coordinate.longitude, false, placeNotes);
+      const place = await addRelationshipPlace(draft, coordinate.latitude, coordinate.longitude, false, placeNotes, category);
       setPlaces((current) => [place, ...current]);
       setDraft('');
       setPlaceNotes('');
@@ -106,6 +107,7 @@ export default function OurPlacesScreen() {
       {showAdd ? <View style={styles.form}>
         <Text style={styles.formTitle}>Add a place you want to visit</Text>
         <Text style={styles.formHint}>{coordinate ? 'Map location selected. Add a name and save it.' : 'Tap anywhere on the map to choose the place location.'}</Text>
+        <View style={styles.categoryRow}>{PLACE_CATEGORIES.map((item) => <Pressable key={item.id} onPress={() => setCategory(item.id)} style={[styles.category, category === item.id && styles.categorySelected]}><Ionicons name={item.icon} size={15} color={category === item.id ? '#FFFFFF' : '#A85C73'} /><Text style={[styles.categoryText, category === item.id && styles.categoryTextSelected]}>{item.label}</Text></Pressable>)}</View>
         <View style={styles.inputRow}>
           <TextInput value={draft} onChangeText={setDraft} maxLength={120} placeholder="Place name" placeholderTextColor="#A49AA1" style={styles.input} returnKeyType="done" onSubmitEditing={() => void savePlace()} />
           <Pressable disabled={saving} onPress={() => void savePlace()} style={styles.save} accessibilityRole="button" accessibilityLabel="Save place"><Ionicons name={saving ? 'hourglass-outline' : 'checkmark'} size={20} color="#FFFFFF" /></Pressable>
@@ -125,7 +127,7 @@ export default function OurPlacesScreen() {
 
       <Text style={styles.section}>{placeView === 'history' ? 'Place History' : 'All saved places'}</Text>
       {visiblePlaces.length ? visiblePlaces.map((place) => <View key={place.id} style={styles.placeRow}>
-        <Ionicons name={place.visited ? 'checkmark-circle-outline' : 'location-outline'} size={20} color="#C86984" />
+        <Ionicons name={place.visited ? 'checkmark-circle-outline' : placeIcon(place)} size={20} color="#C86984" />
         <View style={styles.placeCopy}><Text style={styles.placeName}>{place.place_name}</Text>{place.notes ? <Text style={styles.placeNote}>{place.notes}</Text> : null}</View>
         {!place.visited ? <Pressable onPress={() => void markVisited(place)} style={styles.visitedButton}><Text style={styles.visitedText}>Been here</Text></Pressable> : null}
       </View>) : <View style={styles.empty}><Ionicons name={placeView === 'history' ? 'time-outline' : 'heart-outline'} size={22} color="#D78CA0" /><Text style={styles.emptyText}>{placeView === 'history' ? 'Places you have visited together will appear here.' : 'Tap Add Place, then choose a spot on the map.'}</Text></View>}
@@ -137,11 +139,27 @@ function Action({ title, icon, primary, onPress }: { title: string; icon: React.
   return <Pressable onPress={onPress} style={[styles.action, primary && styles.primary]}><Ionicons name={icon} size={17} color={primary ? '#FFFFFF' : '#C86984'} /><Text style={[styles.actionText, primary && styles.primaryText]}>{title}</Text></Pressable>;
 }
 
+const PLACE_CATEGORIES: { id: RelationshipPlace['category']; label: string; icon: React.ComponentProps<typeof Ionicons>['name'] }[] = [
+  { id: 'home', label: 'Home', icon: 'home-outline' }, { id: 'school', label: 'School', icon: 'school-outline' },
+  { id: 'work', label: 'Work', icon: 'briefcase-outline' }, { id: 'other', label: 'Other', icon: 'location-outline' },
+];
+
+function placeIcon(place: RelationshipPlace): React.ComponentProps<typeof Ionicons>['name'] {
+  const name = place.place_name.toLowerCase();
+  if (/airport|naia|terminal/.test(name)) return 'airplane-outline';
+  if (/school|university|college|academy|campus/.test(name)) return 'school-outline';
+  if (/mall|shopping center|shopping centre/.test(name)) return 'storefront-outline';
+  if (place.category === 'home') return 'home-outline';
+  if (place.category === 'school') return 'school-outline';
+  if (place.category === 'work') return 'briefcase-outline';
+  return 'location-outline';
+}
+
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: '#FFF8FC' }, screen: { flex: 1 }, content: { padding: 16, paddingBottom: 95 },
   kicker: { marginTop: 5, color: '#C86984', fontSize: 9, fontWeight: '800', letterSpacing: 1.4 }, title: { marginTop: 6, color: '#30282D', fontSize: 27, fontWeight: '700' }, subtitle: { marginTop: 5, marginBottom: 14, color: '#8E7F87', fontSize: 12, lineHeight: 18 },
   actions: { marginTop: 14, flexDirection: 'row', flexWrap: 'wrap', gap: 8 }, action: { minHeight: 40, paddingHorizontal: 10, borderRadius: 14, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#F0E1E6', flexDirection: 'row', alignItems: 'center', gap: 4 }, actionText: { color: '#51434A', fontSize: 10, fontWeight: '600' }, primary: { backgroundColor: '#D97791', borderColor: '#D97791' }, primaryText: { color: '#FFFFFF' },
-  form: { marginTop: 13, padding: 13, borderRadius: 16, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#F0E1E6' }, formTitle: { color: '#342C31', fontSize: 12, fontWeight: '700' }, formHint: { marginTop: 4, color: '#92828A', fontSize: 10, lineHeight: 15 }, inputRow: { marginTop: 9, flexDirection: 'row', gap: 8 }, input: { flex: 1, height: 42, paddingHorizontal: 12, borderRadius: 12, backgroundColor: '#FFF9FB', borderWidth: 1, borderColor: '#F0E1E6', fontSize: 12, color: '#342C31' }, notesInput: { marginTop: 8, minHeight: 60, paddingTop: 10, textAlignVertical: 'top' }, save: { width: 42, height: 42, borderRadius: 13, backgroundColor: '#D97791', alignItems: 'center', justifyContent: 'center' },
+  form: { marginTop: 13, padding: 13, borderRadius: 16, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#F0E1E6' }, formTitle: { color: '#342C31', fontSize: 12, fontWeight: '700' }, formHint: { marginTop: 4, color: '#92828A', fontSize: 10, lineHeight: 15 }, categoryRow: { flexDirection: 'row', gap: 6, marginTop: 9 }, category: { flex: 1, height: 34, borderRadius: 11, backgroundColor: '#FFF3F6', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 }, categorySelected: { backgroundColor: '#D97791' }, categoryText: { color: '#A85C73', fontSize: 10, fontWeight: '700' }, categoryTextSelected: { color: '#FFFFFF' }, inputRow: { marginTop: 9, flexDirection: 'row', gap: 8 }, input: { flex: 1, height: 42, paddingHorizontal: 12, borderRadius: 12, backgroundColor: '#FFF9FB', borderWidth: 1, borderColor: '#F0E1E6', fontSize: 12, color: '#342C31' }, notesInput: { marginTop: 8, minHeight: 60, paddingTop: 10, textAlignVertical: 'top' }, save: { width: 42, height: 42, borderRadius: 13, backgroundColor: '#D97791', alignItems: 'center', justifyContent: 'center' },
   section: { marginTop: 18, marginBottom: 8, color: '#342C31', fontSize: 13, fontWeight: '700' }, placeRow: { minHeight: 48, marginBottom: 7, paddingHorizontal: 13, borderRadius: 14, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#F0E1E6', flexDirection: 'row', alignItems: 'center', gap: 9 }, placeCopy: { flex: 1, paddingVertical: 8 }, placeName: { color: '#51434A', fontSize: 12, fontWeight: '600' }, placeNote: { marginTop: 2, color: '#92828A', fontSize: 10, lineHeight: 14 }, visitedButton: { paddingHorizontal: 9, paddingVertical: 6, borderRadius: 11, backgroundColor: '#FFF0F4' }, visitedText: { color: '#B65770', fontSize: 9, fontWeight: '700' }, selectedText: { marginTop: 4, color: '#B65770', fontSize: 10, fontWeight: '600' },
   empty: { minHeight: 72, paddingHorizontal: 15, borderRadius: 16, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#F0E1E6', flexDirection: 'row', alignItems: 'center', gap: 10 }, emptyText: { flex: 1, color: '#92828A', fontSize: 11, lineHeight: 16 }, dateButton: { minHeight: 40, marginTop: 10, alignSelf: 'flex-start', paddingHorizontal: 12, borderRadius: 13, backgroundColor: '#D97791', flexDirection: 'row', alignItems: 'center', gap: 5 }, dateButtonText: { color: '#FFFFFF', fontSize: 10, fontWeight: '700' },
 });

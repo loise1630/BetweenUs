@@ -51,7 +51,9 @@ export type RelationshipNotification = {
     | 'shared_checkin'
     | 'shared_want'
     | 'shared_entry'
-    | 'shared_place';
+    | 'shared_place'
+    | 'place_arrival'
+    | 'place_departure';
   source_id: string;
   created_at: string;
   read_at: string | null;

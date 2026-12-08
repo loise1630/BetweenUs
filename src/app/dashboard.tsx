@@ -11,7 +11,9 @@ import { PartnerMessage, getPartnerMessages, subscribePartnerMessages } from '..
 
 function ago(value?: string) {
   if (!value) return '';
-  const minutes = Math.max(0, Math.floor((Date.now() - new Date(value).getTime()) / 60_000));
+  const timestamp = new Date(value).getTime();
+  if (!Number.isFinite(timestamp)) return '';
+  const minutes = Math.max(0, Math.floor((Date.now() - timestamp) / 60_000));
   return minutes < 1 ? 'just now' : minutes < 60 ? `${minutes}m ago` : `${Math.floor(minutes / 60)}h ago`;
 }
 
@@ -52,6 +54,8 @@ export default function DashboardScreen() {
     shared_want: 'Your partner added a want',
     shared_entry: 'Your partner added to Between Us',
     shared_place: 'Your partner saved a place',
+    place_arrival: 'Your partner arrived at a marked place',
+    place_departure: 'Your partner left a marked place',
   }[notification.kind]) : 'No new updates';
   useFocusEffect(useCallback(() => {
     let active = true;
@@ -70,11 +74,11 @@ export default function DashboardScreen() {
   return <SafeAreaView style={styles.safe} edges={['top']}><View style={styles.wrap}>
     <View pointerEvents="none" style={styles.glowOne} /><View pointerEvents="none" style={styles.glowTwo} />
     <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-      <LiveMap locations={location.locations} currentUserId={location.currentUserId} tracking={location.tracking} backgroundTracking={location.backgroundTracking} permissionGranted={location.permissionGranted} error={location.error} onEnableLocation={() => void location.enable()} onEnableBackground={() => void location.enableBackground()} onStopSharing={() => void location.disable()} onOpenDirections={() => { const target = location.locations.find((item) => item.user_id !== location.currentUserId); if (target) router.push({ pathname: '/navigation', params: { latitude: String(target.latitude), longitude: String(target.longitude), destinationName: 'Your partner', mode: 'Bicycle' } } as unknown as import('expo-router').Href); }} mapHeight={mapHeight} onToggleExpanded={() => router.push('/map-details')} onOpenPlaces={() => router.push('/our-places')} />
+      <LiveMap locations={location.locations} currentUserId={location.currentUserId} tracking={location.tracking} backgroundTracking={location.backgroundTracking} permissionGranted={location.permissionGranted} error={location.error} onEnableLocation={() => void location.enable()} onEnableBackground={() => void location.enableBackground()} onStopSharing={() => void location.disable()} mapHeight={mapHeight} onToggleExpanded={() => router.push('/map-details')} controls="dashboard" />
       <View style={styles.sectionHeader}><View style={styles.sectionLabel}><Ionicons name="notifications-outline" size={25} color="#171A46" /><Text style={styles.sectionTitle}>Notification</Text></View><Pressable onPress={() => router.push('/notifications')} style={styles.seeAll}><Text style={styles.seeAllText}>See all</Text><Ionicons name="chevron-forward" size={22} color="#8057E8" /></Pressable></View>
       <View style={styles.updates}>
-        <UpdateCard icon="notifications-outline" title={notification ? 'New notification' : 'New notification'} subtitle={notification ? notificationText : 'From your partner'} time={ago(notification?.created_at) || '2m ago'} color="#D9E7FF" badge={unreadCount} onPress={() => router.push('/notifications')} />
-        <UpdateCard icon="notifications-outline" title="Message" subtitle={message && message.sender_id === partnerId ? message.body : 'No new messages'} time={message ? ago(message.created_at) : ''} color="#FAD9E0" badge={message && message.sender_id === partnerId && !message.read_at ? 1 : 0} onPress={() => router.push('/messages')} />
+        <UpdateCard icon="notifications-outline" title={notification ? 'New notification' : 'Notifications'} subtitle={notification ? notificationText : 'You’re all caught up'} time={notification ? ago(notification.created_at) : ''} color="#D9E7FF" badge={unreadCount} onPress={() => router.push('/notifications')} />
+        <UpdateCard icon="chatbubble-outline" title="Messages" subtitle={message && message.sender_id === partnerId ? message.body : 'No new messages'} time={message ? ago(message.created_at) : ''} color="#FAD9E0" badge={message && message.sender_id === partnerId && !message.read_at ? 1 : 0} onPress={() => router.push('/messages')} />
       </View>
       <View style={styles.highlightHeading}><Ionicons name="sparkles" size={22} color="#8057E8" /><Text style={styles.sectionTitle}>Highlight</Text></View>
       <Text style={styles.hint}>Your partner&apos;s pinned message</Text>

@@ -57,6 +57,7 @@ export default function RootLayout() {
           '/home',
           '/dashboard',
           '/map-details',
+          '/navigation',
           '/maps',
           '/together',
           '/our-places',
@@ -125,7 +126,9 @@ export default function RootLayout() {
         if (lastNotificationResponse.current === response.notification.request.identifier) return;
         lastNotificationResponse.current = response.notification.request.identifier;
         const data = response.notification.request.content.data as { route?: unknown; notificationId?: unknown };
-        const route = data.route === '/check-in' ? '/check-in' : '/messages';
+        const route = data.route === '/check-in' || data.route === '/want' || data.route === '/our-places' || data.route === '/between-us'
+          ? data.route
+          : '/messages';
         if (active) router.push(route);
         if (typeof data.notificationId === 'string') {
           void markRelationshipNotificationsRead([data.notificationId]).catch((error) => {

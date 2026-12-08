@@ -126,7 +126,7 @@ export default function LandingScreen() {
           </Text>
 
           <Text style={styles.tagline}>
-            For everything you don't always know how to say.
+            For everything you don&apos;t always know how to say.
           </Text>
         </View>
 

@@ -75,7 +75,7 @@ export default function RoleScreen() {
           </Text>
 
           <Text style={styles.title}>
-            You're the
+            You&apos;re the
           </Text>
 
           <Text style={styles.role}>
